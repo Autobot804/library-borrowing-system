@@ -4,7 +4,7 @@ import { createApp } from './src/app.js';
 import { defaultDbPath } from './src/db.js';
 import { getSeedAccounts } from './src/seed.js';
 
-const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT) || 3000;
 const dbPath = process.env.DB_PATH || defaultDbPath(rootDir);
 

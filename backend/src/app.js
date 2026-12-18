@@ -14,11 +14,11 @@ import {
 import { seedDatabase } from './seed.js';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(currentDir, '..');
+const rootDir = path.resolve(currentDir, '../..');
 
 export function createApp({
   dbPath = process.env.DB_PATH || defaultDbPath(rootDir),
-  staticDir = path.join(rootDir, 'public'),
+  staticDir = path.join(rootDir, 'frontend'),
   seed = true,
 } = {}) {
   const db = openDatabase(dbPath);

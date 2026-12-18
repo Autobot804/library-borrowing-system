@@ -4,12 +4,12 @@
   "private": true,
   "description": "ระบบยืม–คืนหนังสือห้องสมุด (Node.js + Express + SQLite)",
   "type": "module",
-  "main": "server.js",
+  "main": "backend/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check src/app.js && node --check src/db.js && node --check src/ddc.js && node --check src/auth.js && node --check src/security.js && node --check src/seed.js && node --check src/loans.js && node --check src/routes.js && node --check public/js/app.js && node --check public/js/views.js && node --check public/js/modals.js && node --check public/js/ddc.js && node --check public/js/format.js && node --check public/js/state.js && node --check public/js/covers.js && node --check public/js/icons.js"
+    "check": "node --check backend/server.js && node --check backend/src/app.js && node --check backend/src/db.js && node --check backend/src/ddc.js && node --check backend/src/auth.js && node --check backend/src/security.js && node --check backend/src/seed.js && node --check backend/src/loans.js && node --check backend/src/routes.js && node --check frontend/js/app.js && node --check frontend/js/views.js && node --check frontend/js/modals.js && node --check frontend/js/ddc.js && node --check frontend/js/format.js && node --check frontend/js/state.js && node --check frontend/js/covers.js && node --check frontend/js/icons.js"
   },
   "engines": {
     "node": ">=22.5.0"
