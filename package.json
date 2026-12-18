@@ -1,0 +1,20 @@
+{
+  "name": "library-borrowing-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ระบบยืม–คืนหนังสือห้องสมุด (Node.js + Express + SQLite)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check src/app.js && node --check src/db.js && node --check src/ddc.js && node --check src/auth.js && node --check src/security.js && node --check src/seed.js && node --check src/loans.js && node --check src/routes.js && node --check public/js/app.js && node --check public/js/views.js && node --check public/js/modals.js && node --check public/js/ddc.js && node --check public/js/format.js && node --check public/js/state.js && node --check public/js/covers.js && node --check public/js/icons.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
