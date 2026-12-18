@@ -72,15 +72,17 @@ test('เปิดหน้า API สาธารณะและข้อมู
   assert.equal(overview.data.availableCopies, 76);
   assert.equal(overview.data.ddcClasses, 10);
   assert.equal(overview.data.specialSymbols, 8);
-  assert.equal(overview.data.categories, 22);
+  assert.equal(overview.data.categories, 18);
+  assert.equal(overview.data.ddc.mainClasses, 10);
+  assert.equal(overview.data.ddc.specialSymbols, 8);
   assert.equal(overview.data.rules.loanDays, 14);
 
   const ddc = await client.request('/ddc');
   assert.equal(ddc.status, 200);
   assert.equal(ddc.data.mainClasses.length, 10);
-  assert.equal(ddc.data.divisions.length, 100);
+  assert.equal(ddc.data.divisions, undefined);
   assert.equal(ddc.data.specialSymbols.length, 8);
-  assert.equal(ddc.data.divisions.find((item) => item.code === '530').name, 'ฟิสิกส์');
+  assert.equal(ddc.data.mainClasses.find((item) => item.code === '500').name, 'วิทยาศาสตร์');
   assert.ok(ddc.data.specialSymbols.some((item) => item.code === 'Fic'));
   assert.ok(ddc.data.specialSymbols.some((item) => item.code === 'บ'));
 
@@ -97,12 +99,12 @@ test('เปิดหน้า API สาธารณะและข้อมู
     physicsBooks.data.books.every((book) => book.scheme === 'ddc' && book.ddcClass === '500'),
   );
 
-  const physics = await client.request('/books?division=530');
+  const physics = await client.request('/books?ddc=500&q=ฟิสิกส์');
   assert.equal(physics.data.total, 1);
   assert.equal(physics.data.books[0].title, 'ฟิสิกส์รอบตัว');
-  assert.equal(physics.data.books[0].category, '530 ฟิสิกส์');
-  assert.equal(physics.data.books[0].classCode, '530');
-  assert.match(physics.data.books[0].callNumber, /^530 . \d{3}$/);
+  assert.equal(physics.data.books[0].category, '500 วิทยาศาสตร์');
+  assert.equal(physics.data.books[0].classCode, '500');
+  assert.match(physics.data.books[0].callNumber, /^500 . \d{3}$/);
 
   const foreignFiction = await client.request('/books?scheme=special&special=Fic');
   assert.equal(foreignFiction.data.total, 2);
@@ -121,6 +123,11 @@ test('เปิดหน้า API สาธารณะและข้อมู
   assert.equal(byDdc.data.books.length, 25);
   assert.equal(byDdc.data.books[0].classCode, '000');
   assert.equal(byDdc.data.books.filter((book) => book.scheme === 'ddc').length, 15);
+  assert.ok(
+    byDdc.data.books
+      .filter((book) => book.scheme === 'ddc')
+      .every((book) => /^[0-9]00$/.test(book.ddcClass) && book.ddcDivision === undefined),
+  );
   assert.equal(byDdc.data.books.at(-1).scheme, 'special');
   assert.equal(byDdc.data.books.at(-1).specialCode, 'บ');
 
@@ -338,7 +345,6 @@ test('บรรณารักษ์เพิ่ม แก้ไข และล
     author: 'ทีมพัฒนา',
     scheme: 'ddc',
     ddcClass: '000',
-    ddcDivision: '000',
     isbn: '9786169999999',
     description: 'หนังสือสำหรับทดสอบการเพิ่ม แก้ไข และลบ',
     cover: 'moss',
@@ -351,7 +357,7 @@ test('บรรณารักษ์เพิ่ม แก้ไข และล
   assert.equal(created.status, 201);
   assert.equal(created.data.book.availableCopies, 2);
   assert.equal(created.data.book.cover, 'moss');
-  assert.equal(created.data.book.category, '000 คอมพิวเตอร์ ความรู้ทั่วไป');
+  assert.equal(created.data.book.category, '000 ความรู้ทั่วไป');
   assert.equal(created.data.book.scheme, 'ddc');
   assert.equal(created.data.book.classCode, '000');
   assert.match(created.data.book.callNumber, /^000 . \d{3}$/);
@@ -370,11 +376,11 @@ test('บรรณารักษ์เพิ่ม แก้ไข และล
   });
   assert.equal(invalidCopies.status, 400);
 
-  const mismatchedDdc = await admin.request('/books', {
+  const invalidDdcClass = await admin.request('/books', {
     method: 'POST',
-    body: { ...payload, isbn: '', ddcClass: '600', ddcDivision: '530' },
+    body: { ...payload, isbn: '', ddcClass: '777' },
   });
-  assert.equal(mismatchedDdc.status, 400);
+  assert.equal(invalidDdcClass.status, 400);
 
   const invalidSpecial = await admin.request('/books', {
     method: 'POST',

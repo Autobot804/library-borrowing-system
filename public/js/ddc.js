@@ -22,8 +22,8 @@ export function buildCallNumber(classCode, author) {
   return `${code} ${authorInitial(author)} ${authorDigits(author)}`;
 }
 
-export function ddcDivisionItem(code) {
-  return state.ddc?.divisions.find((item) => item.code === code) || null;
+export function ddcMainClass(code) {
+  return state.ddc?.mainClasses.find((item) => item.code === code) || null;
 }
 
 export function specialSymbol(code) {
@@ -31,8 +31,8 @@ export function specialSymbol(code) {
 }
 
 export function ddcClassLabel(code) {
-  const division = ddcDivisionItem(code);
-  return division ? `${division.code} ${division.name}` : String(code || '');
+  const mainClass = ddcMainClass(code);
+  return mainClass ? `${mainClass.code} ${mainClass.short}` : String(code || '');
 }
 
 export function specialLabel(code) {
@@ -40,9 +40,9 @@ export function specialLabel(code) {
   return symbol ? `${symbol.code} ${symbol.name}` : String(code || '');
 }
 
-export function classificationLabel({ scheme, ddcClass, ddcDivision, specialCode }) {
+export function classificationLabel({ scheme, ddcClass, specialCode }) {
   if (scheme === 'special') return specialLabel(specialCode) || specialCode || 'หมวดหมู่';
-  return ddcClassLabel(ddcDivision || ddcClass) || ddcDivision || ddcClass || 'หมวดหมู่';
+  return ddcClassLabel(ddcClass) || ddcClass || 'หมวดหมู่';
 }
 
 const SPECIAL_ORDER = ['น', 'Fic', 'รส', 'ยว', 'พ', 'อ', 'Ref', 'บ'];

@@ -109,6 +109,29 @@ export function shellHtml(viewHtml, active = 'home') {
   </div>`;
 }
 
+export function guestShellHtml(viewHtml, active = 'catalog') {
+  const navLink = (key, route, label, iconName) =>
+    `<a class="guest-nav-link ${active === key ? 'is-active' : ''}" href="#/${route}" ${active === key ? 'aria-current="page"' : ''}>${icon(iconName, 18)}<span>${label}</span></a>`;
+
+  return `<div class="guest-shell">
+    <header class="guest-bar">
+      <div class="guest-bar-inner">
+        ${brand()}
+        <nav class="guest-nav" aria-label="เมนูผู้เยี่ยมชม">
+          ${navLink('catalog', 'catalog', 'คลังหนังสือ', 'bookOpen')}
+          ${navLink('ddc', 'ddc', 'หมวดหมู่ดิวอี้', 'grid')}
+        </nav>
+        <div class="guest-actions">
+          <span class="guest-badge">${icon('user', 15)} โหมดผู้เยี่ยมชม</span>
+          <a class="btn btn-primary btn-sm" href="#/login">${icon('user', 16)} เข้าสู่ระบบ</a>
+        </div>
+      </div>
+    </header>
+    <main id="main-content" class="main-content guest-main" tabindex="-1">${viewHtml}</main>
+    <footer class="app-foot">ชั้นหนังสือ · โหมดผู้เยี่ยมชม ดูหนังสือได้โดยไม่ต้องเข้าสู่ระบบ</footer>
+  </div>`;
+}
+
 export function skeletonHtml(route) {
   const head = `<div class="sk-page-head"><div class="skeleton sk-title"></div><div class="skeleton sk-line sk-w40"></div></div>`;
   const gridCards = Array.from(
@@ -160,7 +183,7 @@ export function landingView() {
     {
       title: 'ประตูสู่จักรวาล',
       author: 'ศิรามาศ โกมลจินดา',
-      category: '520 ดาราศาสตร์',
+      category: '500 วิทยาศาสตร์',
       cover: 'ink',
     },
     {
@@ -224,6 +247,7 @@ export function landingView() {
       <div class="landing-nav-inner">
         ${brand()}
         <nav class="landing-links" aria-label="เมนูลัด">
+          <a href="#/catalog">ดูคลังหนังสือ</a>
           <a href="#shelf-rules" data-scroll="shelf-rules">กฎการยืม</a>
           <a href="#how-it-works" data-scroll="how-it-works">วิธีใช้งาน</a>
         </nav>
@@ -247,7 +271,7 @@ export function landingView() {
           <p class="hero-lead">ค้นหาตามชื่อ ผู้แต่ง หรือเลขหมู่ดิวอี้ 000–900 แล้วยืมและคืนได้ในไม่กี่คลิก ไม่ต้องรอคิวที่เคาน์เตอร์ หนังสือเล่มต่อไปของคุณอาจอยู่ห่างออกไปเพียงหนึ่งการกดยืม</p>
           <div class="hero-cta">
             <a class="btn btn-primary btn-lg" href="#/login">เริ่มต้นที่ชั้นหนังสือ ${icon('arrowRight', 18)}</a>
-            <a class="btn btn-ghost btn-lg" href="#how-it-works" data-scroll="how-it-works">ดูวิธีใช้งาน</a>
+            <a class="btn btn-ghost btn-lg" href="#/catalog">${icon('bookOpen', 18)} ดูคลังหนังสือก่อน (ผู้เยี่ยมชม)</a>
           </div>
           <dl class="hero-facts">
             <div><dt>หนังสือในชั้น</dt><dd>${copies}<small>เล่ม</small></dd></div>
@@ -366,13 +390,13 @@ export function authView() {
     {
       title: 'บทกวีของใบไม้',
       author: 'รวมกวีรุ่นใหม่',
-      category: '890 วรรณคดีภาษาอื่น ๆ',
+      category: '800 วรรณคดี',
       cover: 'rose',
     },
     {
       title: 'ประตูสู่จักรวาล',
       author: 'ศิรามาศ โกมลจินดา',
-      category: '520 ดาราศาสตร์',
+      category: '500 วิทยาศาสตร์',
       cover: 'ink',
     },
     {
@@ -455,6 +479,7 @@ export function authView() {
         </div>
         ${mode === 'login' ? loginForm : registerForm}
         ${mode === 'login' ? demoBox : `<p class="auth-footnote">${icon('info', 15)} สมัครแล้วเป็นสมาชิกห้องสมุดทันที ยืมได้สูงสุด ${rules.maxActiveLoans} เล่มพร้อมกัน</p>`}
+        <a class="btn btn-ghost btn-block guest-entry" href="#/catalog">${icon('bookOpen', 17)} เข้าโหมดผู้เยี่ยมชม (ดูหนังสืออย่างเดียว)</a>
       </div>
     </main>
   </div>`;
@@ -577,17 +602,15 @@ function statCard({ iconName, tone, value, label, note }) {
 
 function shelfCounts(books = state.books) {
   const mainCounts = new Map();
-  const divisionCounts = new Map();
   const specialCounts = new Map();
   for (const book of books) {
     if (book.scheme === 'special') {
       specialCounts.set(book.specialCode, (specialCounts.get(book.specialCode) || 0) + 1);
     } else {
       mainCounts.set(book.ddcClass, (mainCounts.get(book.ddcClass) || 0) + 1);
-      divisionCounts.set(book.ddcDivision, (divisionCounts.get(book.ddcDivision) || 0) + 1);
     }
   }
-  return { mainCounts, divisionCounts, specialCounts };
+  return { mainCounts, specialCounts };
 }
 
 function adminHome() {
@@ -732,10 +755,15 @@ function adminHome() {
 
 function bookCardHtml(book, index) {
   const eligibility = borrowState(book, state);
-  const isAdmin = state.user.role === 'admin';
+  const isAdmin = state.user?.role === 'admin';
 
   let action = '';
-  if (isAdmin) {
+  if (!state.user) {
+    action =
+      book.availableCopies > 0
+        ? `<button class="btn btn-primary btn-sm" type="button" data-action="guest-login">${icon('bookmark', 15)} เข้าสู่ระบบเพื่อยืม</button>`
+        : `<button class="btn btn-disabled btn-sm" type="button" disabled>หมดชั่วคราว</button>`;
+  } else if (isAdmin) {
     action = `<button class="btn btn-ghost btn-sm" type="button" data-action="book-edit" data-id="${book.id}">${icon('edit', 15)} แก้ไข</button>`;
   } else if (eligibility.can) {
     action = `<button class="btn btn-primary btn-sm" type="button" data-action="borrow-open" data-id="${book.id}">${icon('bookmark', 15)} ${eligibility.label}</button>`;
@@ -766,11 +794,10 @@ function bookCardHtml(book, index) {
 }
 
 export function getFilteredCatalog(current = state) {
-  const { q, ddc, division, special, available, sort } = current.catalog;
+  const { q, ddc, special, available, sort } = current.catalog;
   const needle = q.trim().toLowerCase();
   const list = current.books.filter((book) => {
     if (ddc && book.ddcClass !== ddc) return false;
-    if (division && book.ddcDivision !== division) return false;
     if (special && book.specialCode !== special) return false;
     if (available && book.availableCopies <= 0) return false;
     if (!needle) return true;
@@ -783,7 +810,6 @@ export function getFilteredCatalog(current = state) {
       book.className,
       book.callNumber,
       book.ddcClass,
-      book.ddcDivision,
       book.specialCode,
     ].some((value) => String(value || '').toLowerCase().includes(needle));
   });
@@ -827,21 +853,16 @@ export function catalogGridHtml(books) {
 }
 
 function catalogView() {
-  const vocabulary = state.ddc || { mainClasses: [], divisions: [], specialSymbols: [] };
-  const { mainCounts, divisionCounts, specialCounts } = shelfCounts();
+  const vocabulary = state.ddc || { mainClasses: [], specialSymbols: [] };
+  const { mainCounts, specialCounts } = shelfCounts();
   const mainClasses = vocabulary.mainClasses;
   const specialSymbols = vocabulary.specialSymbols;
   const activeMain = state.catalog.ddc;
-  const activeMainInfo = mainClasses.find((item) => item.code === activeMain) || null;
-  const activeDivisions = activeMain
-    ? vocabulary.divisions.filter((item) => item.main === activeMain)
-    : [];
   const filtered = getFilteredCatalog();
-  const canManage = state.user.role === 'admin';
+  const canManage = state.user?.role === 'admin';
   const hasFilters = Boolean(
     state.catalog.q ||
       state.catalog.ddc ||
-      state.catalog.division ||
       state.catalog.special ||
       state.catalog.available,
   );
@@ -895,22 +916,6 @@ function catalogView() {
             .join('')}
         </div>
       </div>
-      ${
-        activeMain
-          ? `<div class="filter-group filter-divisions">
-              <p class="filter-label">${icon('library', 14)} หมวดย่อยของ ${activeMain} ${esc(activeMainInfo?.name || '')}</p>
-              <div class="chip-row" role="group" aria-label="กรองตามหมวดย่อย ${activeMain}">
-                <button class="chip chip-sub ${state.catalog.division ? '' : 'is-active'}" type="button" data-action="catalog-division" data-code="" aria-pressed="${!state.catalog.division}">ทุกหมวดย่อย</button>
-                ${activeDivisions
-                  .map(
-                    (division) =>
-                      `<button class="chip chip-sub ${state.catalog.division === division.code ? 'is-active' : ''}" type="button" data-action="catalog-division" data-code="${division.code}" aria-pressed="${state.catalog.division === division.code}"><span class="chip-code">${division.code}</span>${esc(division.name)}${divisionCounts.get(division.code) ? `<span class="chip-count">${divisionCounts.get(division.code)}</span>` : ''}</button>`,
-                  )
-                  .join('')}
-              </div>
-            </div>`
-          : ''
-      }
       <div class="toolbar-row toolbar-row-end">
         <div class="toolbar-controls">
           <button class="switch-btn ${state.catalog.available ? 'is-on' : ''}" type="button" role="switch" aria-checked="${state.catalog.available}" data-action="catalog-toggle-available"><span class="switch-dot" aria-hidden="true"></span>เฉพาะที่ว่าง</button>
@@ -1370,11 +1375,10 @@ function adminLoansView() {
 function ddcView() {
   const vocabulary = state.ddc || {
     mainClasses: [],
-    divisions: [],
     specialSymbols: [],
     callNumberNote: '',
   };
-  const { mainCounts, divisionCounts, specialCounts } = shelfCounts();
+  const { mainCounts, specialCounts } = shelfCounts();
   const total = state.books.length;
   const ddcTitles = [...mainCounts.values()].reduce((sum, count) => sum + count, 0);
   const specialTitles = [...specialCounts.values()].reduce((sum, count) => sum + count, 0);
@@ -1384,7 +1388,7 @@ function ddcView() {
       <div>
         <p class="page-date">Dewey Decimal Classification · D.D.C.</p>
         <h1 class="page-title">หมวดหมู่ดิวอี้</h1>
-        <p class="page-sub">ระบบทศนิยมดิวอี้แบ่งหนังสือจากหมวดใหญ่ 10 หมวด ไปสู่หมวดย่อย 100 หมวด และมีชั้นหนังสือแยกประเภทตามสัญลักษณ์พิเศษของห้องสมุด</p>
+        <p class="page-sub">ระบบทศนิยมดิวอี้แบ่งหนังสือเป็น 10 หมวดหลัก 000–900 และมีชั้นหนังสือแยกประเภทตามสัญลักษณ์พิเศษของห้องสมุด</p>
       </div>
       <div class="page-actions">
         <a class="btn btn-primary" href="#/catalog">${icon('bookOpen', 18)} ดูหนังสือทั้งหมด</a>
@@ -1393,43 +1397,29 @@ function ddcView() {
 
     <section class="ddc-hero" aria-label="สรุประบบทศนิยมดิวอี้">
       <div class="ddc-stat"><span class="ddc-stat-icon tone-sun">${icon('grid', 20)}</span><strong>${vocabulary.mainClasses.length}</strong><span>หมวดหลัก (000–900)</span></div>
-      <div class="ddc-stat"><span class="ddc-stat-icon tone-teal">${icon('library', 20)}</span><strong>${vocabulary.divisions.length}</strong><span>หมวดย่อย (หลักสิบ)</span></div>
       <div class="ddc-stat"><span class="ddc-stat-icon tone-coral">${icon('bookmark', 20)}</span><strong>${vocabulary.specialSymbols.length}</strong><span>สัญลักษณ์พิเศษ</span></div>
-      <div class="ddc-stat ddc-stat-wide"><span class="ddc-stat-icon tone-lilac">${icon('bookOpen', 20)}</span><strong>${total}</strong><span>ชื่อเรื่องในชั้น · ดิวอี้ ${ddcTitles} · แยกประเภท ${specialTitles}</span></div>
+      <div class="ddc-stat"><span class="ddc-stat-icon tone-lilac">${icon('bookOpen', 20)}</span><strong>${total}</strong><span>ชื่อเรื่องในชั้น · ดิวอี้ ${ddcTitles} · แยกประเภท ${specialTitles}</span></div>
     </section>
 
-    <p class="ddc-callno-note">${icon('info', 15)} <span>${esc(vocabulary.callNumberNote || 'เลขเรียกหนังสือ = เลขหมู่ + เลขผู้แต่ง')} <span class="callno-example">ตัวอย่าง 025.433 อ 555</span></span></p>
+    <p class="ddc-callno-note">${icon('info', 15)} <span>${esc(vocabulary.callNumberNote || 'เลขเรียกหนังสือ = เลขหมู่ + เลขผู้แต่ง')} <span class="callno-example">ตัวอย่าง 500 อ 555</span></span></p>
 
     <section class="ddc-section" aria-labelledby="ddc-main-title">
       <div class="section-head">
         <div>
           <h2 class="section-title" id="ddc-main-title">หมวดหมู่หลัก 10 หมวด</h2>
-          <p class="section-sub">เลือกหมวดหลักหรือหมวดย่อยเพื่อดูหนังสือบนชั้นนั้น</p>
+          <p class="section-sub">เลือกหมวดหลักเพื่อดูหนังสือบนชั้นนั้น</p>
         </div>
       </div>
       <div class="ddc-class-grid">
         ${vocabulary.mainClasses
           .map((mainClass, index) => {
             const count = mainCounts.get(mainClass.code) || 0;
-            const divisions = vocabulary.divisions.filter((item) => item.main === mainClass.code);
             return `<article class="ddc-class-card" style="--i:${index}">
               <button class="ddc-class-head" type="button" data-action="ddc-browse" data-kind="ddc" data-code="${mainClass.code}">
                 <span class="ddc-code">${mainClass.code}</span>
                 <span class="ddc-class-name"><strong>${esc(mainClass.name)}</strong><small>${esc(mainClass.english)}</small></span>
                 <span class="ddc-badge">${count} เรื่อง ${icon('arrowRight', 14)}</span>
               </button>
-              <ul class="ddc-division-list">
-                ${divisions
-                  .map((division) => {
-                    const divCount = divisionCounts.get(division.code) || 0;
-                    return `<li><button class="ddc-division ${divCount ? 'has-books' : ''}" type="button" data-action="ddc-browse" data-kind="division" data-code="${division.code}">
-                      <span class="ddc-div-code">${division.code}</span>
-                      <span class="ddc-div-name">${esc(division.name)}</span>
-                      ${divCount ? `<span class="ddc-div-count">${divCount}</span>` : ''}
-                    </button></li>`;
-                  })
-                  .join('')}
-              </ul>
             </article>`;
           })
           .join('')}
@@ -1478,6 +1468,6 @@ export function routeView(route) {
       return adminLoansView();
     case 'home':
     default:
-      return state.user.role === 'admin' ? adminHome() : memberHome();
+      return state.user?.role === 'admin' ? adminHome() : memberHome();
   }
 }

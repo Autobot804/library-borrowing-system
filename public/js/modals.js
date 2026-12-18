@@ -10,7 +10,7 @@ function rules() {
 
 export function bookDetailHtml(book) {
   const eligibility = borrowState(book, state);
-  const isAdmin = state.user.role === 'admin';
+  const isAdmin = state.user?.role === 'admin';
   const config = rules();
   const availableText =
     book.availableCopies > 0
@@ -20,7 +20,13 @@ export function bookDetailHtml(book) {
   let action = '';
   let hint = '';
 
-  if (isAdmin) {
+  if (!state.user) {
+    action =
+      book.availableCopies > 0
+        ? `<button class="btn btn-primary btn-lg" type="button" data-action="guest-login">${icon('bookmark', 18)} เข้าสู่ระบบเพื่อยืม</button>`
+        : `<button class="btn btn-disabled btn-lg" type="button" disabled>${icon('info', 18)} หมดชั่วคราว</button>`;
+    hint = 'โหมดผู้เยี่ยมชมดูรายละเอียดได้ แต่ต้องเข้าสู่ระบบหรือสมัครสมาชิกก่อนจึงจะยืมหนังสือได้';
+  } else if (isAdmin) {
     action = `<button class="btn btn-primary btn-lg" type="button" data-action="book-edit" data-id="${book.id}">${icon('edit', 18)} แก้ไขรายละเอียด</button>`;
   } else if (eligibility.can) {
     action = `<button class="btn btn-primary btn-lg" type="button" data-action="borrow-open" data-id="${book.id}">${icon('bookmark', 18)} ยืมหนังสือเล่มนี้</button>`;
@@ -172,10 +178,9 @@ export function deleteConfirmHtml(book) {
 }
 
 export function bookFormHtml(book = null) {
-  const vocabulary = state.ddc || { mainClasses: [], divisions: [], specialSymbols: [] };
+  const vocabulary = state.ddc || { mainClasses: [], specialSymbols: [] };
   const initialScheme = book?.scheme === 'special' ? 'special' : 'ddc';
-  const initialDivision = book?.ddcDivision || '000';
-  const initialMain = book?.ddcClass || `${initialDivision[0] || '0'}00`;
+  const initialMain = book?.ddcClass || '000';
   const initialSpecial = book?.specialCode || vocabulary.specialSymbols[0]?.code || 'น';
   const data = book
     ? {
@@ -183,7 +188,6 @@ export function bookFormHtml(book = null) {
         author: book.author || '',
         scheme: initialScheme,
         ddcClass: initialMain,
-        ddcDivision: initialDivision,
         specialCode: initialSpecial,
         isbn: book.isbn || '',
         description: book.description || '',
@@ -197,7 +201,6 @@ export function bookFormHtml(book = null) {
         author: '',
         scheme: 'ddc',
         ddcClass: '000',
-        ddcDivision: '000',
         specialCode: initialSpecial,
         isbn: '',
         description: '',
@@ -214,13 +217,6 @@ export function bookFormHtml(book = null) {
         `<option value="${item.code}" ${item.code === data.ddcClass ? 'selected' : ''}>${item.code} · ${esc(item.name)}</option>`,
     )
     .join('');
-  const divisionOptions = vocabulary.divisions
-    .filter((item) => item.main === data.ddcClass)
-    .map(
-      (item) =>
-        `<option value="${item.code}" ${item.code === data.ddcDivision ? 'selected' : ''}>${item.code} · ${esc(item.name)}</option>`,
-    )
-    .join('');
   const specialOptions = vocabulary.specialSymbols
     .map(
       (item) =>
@@ -229,12 +225,11 @@ export function bookFormHtml(book = null) {
     .join('');
 
   const borrowed = book ? Math.max(0, book.totalCopies - book.availableCopies) : 0;
-  const initialCode = data.scheme === 'special' ? data.specialCode : data.ddcDivision;
+  const initialCode = data.scheme === 'special' ? data.specialCode : data.ddcClass;
   const initialLabel =
     classificationLabel({
       scheme: data.scheme,
       ddcClass: data.ddcClass,
-      ddcDivision: data.ddcDivision,
       specialCode: data.specialCode,
     }) || 'หมวดหมู่';
   const previewBook = {
@@ -271,7 +266,7 @@ export function bookFormHtml(book = null) {
           <div class="scheme-toggle" role="radiogroup" aria-label="ระบบจัดหมวดหมู่หนังสือ">
             <label class="scheme-option">
               <input type="radio" name="scheme" value="ddc" ${data.scheme === 'ddc' ? 'checked' : ''}>
-              <span><strong>ทศนิยมดิวอี้ (DDC)</strong><small>000–900 · 10 หมวดหลัก และ 100 หมวดย่อย</small></span>
+              <span><strong>ทศนิยมดิวอี้ (DDC)</strong><small>000–900 · 10 หมวดหลัก</small></span>
             </label>
             <label class="scheme-option">
               <input type="radio" name="scheme" value="special" ${data.scheme === 'special' ? 'checked' : ''}>
@@ -280,12 +275,8 @@ export function bookFormHtml(book = null) {
           </div>
           <div id="ddc-fields" class="class-fields" ${data.scheme === 'special' ? 'hidden' : ''}>
             <div class="field">
-              <label for="book-ddc-class">หมวดหลัก</label>
+              <label for="book-ddc-class">หมวดหมู่ดิวอี้ (000–900)</label>
               <select id="book-ddc-class" name="ddcClass" ${data.scheme === 'special' ? 'disabled' : ''}>${mainOptions}</select>
-            </div>
-            <div class="field">
-              <label for="book-ddc-division">หมวดย่อย</label>
-              <select id="book-ddc-division" name="ddcDivision" ${data.scheme === 'special' ? 'disabled' : ''}>${divisionOptions}</select>
             </div>
           </div>
           <div id="special-field" class="class-fields" ${data.scheme === 'special' ? '' : 'hidden'}>

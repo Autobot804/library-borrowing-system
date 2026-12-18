@@ -7,7 +7,7 @@ export const state = {
   ddc: null,
   activeRoute: '',
   authMode: 'login',
-  catalog: { q: '', ddc: '', division: '', special: '', available: false, sort: 'ddc' },
+  catalog: { q: '', ddc: '', special: '', available: false, sort: 'ddc' },
   loanTab: 'active',
   adminLoanTab: 'all',
   adminLoanQ: '',
@@ -20,7 +20,7 @@ export function resetData() {
   state.stats = null;
   state.activeRoute = '';
   state.authMode = 'login';
-  state.catalog = { q: '', ddc: '', division: '', special: '', available: false, sort: 'ddc' };
+  state.catalog = { q: '', ddc: '', special: '', available: false, sort: 'ddc' };
   state.loanTab = 'active';
   state.adminLoanTab = 'all';
   state.adminLoanQ = '';

@@ -17,7 +17,7 @@ const BOOKS = [
   {
     title: 'ขุนช้างขุนแผน ฉบับอ่านง่าย',
     author: 'เสฐียรโกเศศ',
-    ddc: '890',
+    ddc: '800',
     publishedYear: 2561,
     pages: 360,
     totalCopies: 3,
@@ -50,7 +50,7 @@ const BOOKS = [
   {
     title: 'ฟิสิกส์รอบตัว',
     author: 'สุวรรณา ผลสุข',
-    ddc: '530',
+    ddc: '500',
     publishedYear: 2565,
     pages: 248,
     totalCopies: 3,
@@ -61,7 +61,7 @@ const BOOKS = [
   {
     title: 'ประวัติศาสตร์ไทย ฉบับกระชับ',
     author: 'ศิริพจน์ เหล่ามานะเจริญ',
-    ddc: '950',
+    ddc: '900',
     publishedYear: 2563,
     pages: 296,
     totalCopies: 3,
@@ -72,7 +72,7 @@ const BOOKS = [
   {
     title: 'เล็กน้อยแต่มากมาย',
     author: 'เจมส์ เคลียร์',
-    ddc: '150',
+    ddc: '100',
     publishedYear: 2562,
     pages: 320,
     totalCopies: 5,
@@ -105,7 +105,7 @@ const BOOKS = [
   {
     title: 'บทกวีของใบไม้',
     author: 'รวมกวีรุ่นใหม่',
-    ddc: '890',
+    ddc: '800',
     publishedYear: 2565,
     pages: 168,
     totalCopies: 2,
@@ -116,7 +116,7 @@ const BOOKS = [
   {
     title: 'ประตูสู่จักรวาล',
     author: 'ศิรามาศ โกมลจินดา',
-    ddc: '520',
+    ddc: '500',
     publishedYear: 2566,
     pages: 232,
     totalCopies: 3,
@@ -160,7 +160,7 @@ const BOOKS = [
   {
     title: 'หายใจให้เป็น',
     author: 'กิ่งแก้ว ปาจรีย์',
-    ddc: '610',
+    ddc: '600',
     publishedYear: 2566,
     pages: 192,
     totalCopies: 3,
@@ -171,7 +171,7 @@ const BOOKS = [
   {
     title: 'คณิตศาสตร์ที่มองไม่เห็น',
     author: 'ณัฐพงษ์ ชัยกุล',
-    ddc: '510',
+    ddc: '500',
     publishedYear: 2562,
     pages: 264,
     totalCopies: 3,
@@ -193,7 +193,7 @@ const BOOKS = [
   {
     title: 'วิถีสังคมไทยร่วมสมัย',
     author: 'นิธิ เอียวศรีวงศ์',
-    ddc: '390',
+    ddc: '300',
     publishedYear: 2563,
     pages: 288,
     totalCopies: 3,
@@ -204,7 +204,7 @@ const BOOKS = [
   {
     title: 'พูดอังกฤษคล่องในชีวิตจริง',
     author: 'ณัฐพล เมืองทอง',
-    ddc: '420',
+    ddc: '400',
     publishedYear: 2565,
     pages: 224,
     totalCopies: 4,
@@ -215,7 +215,7 @@ const BOOKS = [
   {
     title: 'ดนตรีไทยกับชีวิตไทย',
     author: 'เฉลิมศักดิ์ พิกุลทอง',
-    ddc: '780',
+    ddc: '700',
     publishedYear: 2562,
     pages: 196,
     totalCopies: 3,
@@ -347,10 +347,10 @@ export function seedDatabase(db) {
 
     const insertBook = db.prepare(`
       INSERT INTO books (
-        title, author, isbn, category, scheme, ddc_class, ddc_division, special_code,
+        title, author, isbn, category, scheme, ddc_class, special_code,
         description, cover, published_year, pages, total_copies, available_copies, created_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const bookIds = [];
     const remaining = [];
@@ -358,7 +358,7 @@ export function seedDatabase(db) {
       const isbn = `978616${String(1000001 + index).padStart(7, '0')}`;
       const classification = resolveClassification(
         book.ddc
-          ? { scheme: 'ddc', ddcDivision: book.ddc }
+          ? { scheme: 'ddc', ddcClass: book.ddc }
           : { scheme: 'special', specialCode: book.special },
       );
       if (!classification) {
@@ -372,7 +372,6 @@ export function seedDatabase(db) {
           classification.category,
           classification.scheme,
           classification.ddcClass,
-          classification.ddcDivision,
           classification.specialCode,
           book.description,
           book.cover,

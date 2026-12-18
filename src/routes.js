@@ -17,7 +17,6 @@ import {
 } from './db.js';
 import {
   compareBooksByShelf,
-  DDC_DIVISION_BY_CODE,
   DDC_MAIN_BY_CODE,
   ddcCatalog,
   resolveClassification,
@@ -114,14 +113,13 @@ function validateBook(body, db, excludeId = null) {
   const classification = resolveClassification({
     scheme: body.scheme,
     ddcClass: body.ddcClass,
-    ddcDivision: body.ddcDivision,
     specialCode: body.specialCode,
   });
   if (!classification) {
     if (clean(body.scheme) === 'special') {
       throw badRequest('กรุณาเลือกสัญลักษณ์พิเศษให้ถูกต้อง');
     }
-    throw badRequest('กรุณาเลือกเลขหมู่ดิวอี้และหมวดย่อยให้ถูกต้อง');
+    throw badRequest('กรุณาเลือกหมวดหมู่ดิวอี้ให้ถูกต้อง');
   }
 
   const isbn = clean(body.isbn);
@@ -206,7 +204,6 @@ export function createApiRouter(db) {
       specialSymbols,
       ddc: {
         mainClasses: ddc.mainClasses.length,
-        divisions: ddc.divisions.length,
         specialSymbols: ddc.specialSymbols.length,
       },
       members: members.count,
@@ -347,17 +344,6 @@ export function createApiRouter(db) {
       params.push(ddcClass);
     }
 
-    const division = String(req.query.division ?? '').trim();
-    if (division) {
-      const found = DDC_DIVISION_BY_CODE.get(division);
-      if (!found) throw badRequest('หมวดย่อยดิวอี้ไม่ถูกต้อง');
-      if (ddcClass && found.main !== ddcClass) {
-        throw badRequest('หมวดย่อยไม่ตรงกับหมวดหลักที่เลือก');
-      }
-      where.push("scheme = 'ddc' AND ddc_division = ?");
-      params.push(division);
-    }
-
     const special = String(req.query.special ?? '').trim();
     if (special) {
       const found = SPECIAL_BY_CODE.get(special);
@@ -412,10 +398,10 @@ export function createApiRouter(db) {
     const result = db
       .prepare(`
         INSERT INTO books (
-          title, author, isbn, category, scheme, ddc_class, ddc_division, special_code,
+          title, author, isbn, category, scheme, ddc_class, special_code,
           description, cover, published_year, pages, total_copies, available_copies, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         data.title,
@@ -424,7 +410,6 @@ export function createApiRouter(db) {
         classification.category,
         classification.scheme,
         classification.ddcClass,
-        classification.ddcDivision,
         classification.specialCode,
         data.description || null,
         data.cover,
@@ -457,7 +442,7 @@ export function createApiRouter(db) {
     const { classification } = data;
     db.prepare(`
       UPDATE books SET
-        title = ?, author = ?, isbn = ?, category = ?, scheme = ?, ddc_class = ?, ddc_division = ?,
+        title = ?, author = ?, isbn = ?, category = ?, scheme = ?, ddc_class = ?,
         special_code = ?, description = ?, cover = ?, published_year = ?, pages = ?,
         total_copies = ?, available_copies = ?
       WHERE id = ?
@@ -468,7 +453,6 @@ export function createApiRouter(db) {
       classification.category,
       classification.scheme,
       classification.ddcClass,
-      classification.ddcDivision,
       classification.specialCode,
       data.description || null,
       data.cover,

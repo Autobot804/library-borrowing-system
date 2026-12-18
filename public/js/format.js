@@ -49,7 +49,10 @@ export function roleLabel(role) {
 
 export function borrowState(book, state) {
   const rules = state.stats?.rules || { maxActiveLoans: 3 };
-  if (state.user?.role !== 'member') {
+  if (!state.user) {
+    return { can: false, reason: 'guest', label: 'เข้าสู่ระบบเพื่อยืม' };
+  }
+  if (state.user.role !== 'member') {
     return { can: false, reason: 'admin', label: 'จัดการหนังสือ' };
   }
   if (book.availableCopies <= 0) {

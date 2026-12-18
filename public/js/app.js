@@ -11,6 +11,7 @@ import {
   errorView,
   filterAdminBooks,
   getFilteredCatalog,
+  guestShellHtml,
   landingView,
   navActive,
   routeView,
@@ -322,7 +323,10 @@ function afterPaint() {
 
 function paintActive() {
   const route = state.activeRoute || 'home';
-  appEl.innerHTML = shellHtml(routeView(route), navActive(route));
+  const view = routeView(route);
+  appEl.innerHTML = state.user
+    ? shellHtml(view, navActive(route))
+    : guestShellHtml(view, navActive(route));
   afterPaint();
 }
 
@@ -367,6 +371,25 @@ async function handleRoute({ scroll = true } = {}) {
   const route = getRoute();
 
   if (!state.user) {
+    if (route === 'catalog' || route === 'ddc') {
+      document.title = `${ROUTE_TITLES[route]} · ชั้นหนังสือ`;
+      appEl.innerHTML = guestShellHtml(skeletonHtml(route), navActive(route));
+      try {
+        const [booksResponse, ddcResponse] = await Promise.all([api('/books'), api('/ddc')]);
+        if (seq !== renderSeq) return;
+        state.books = booksResponse.books;
+        state.loans = [];
+        state.stats = null;
+        state.ddc = ddcResponse;
+        state.activeRoute = route;
+        paintActive();
+        if (scroll) window.scrollTo(0, 0);
+      } catch (error) {
+        if (seq !== renderSeq) return;
+        appEl.innerHTML = guestShellHtml(errorView(error.message), navActive(route));
+      }
+      return;
+    }
     if (route !== '' && route !== 'login') {
       window.location.hash = '#/login';
       return;
@@ -547,6 +570,10 @@ function openBookDetail(id) {
 }
 
 function openBorrowConfirm(id) {
+  if (!state.user) {
+    window.location.hash = '#/login';
+    return;
+  }
   const book = getBook(id);
   if (!book) return;
   const eligibility = borrowState(book, state);
@@ -697,40 +724,18 @@ function syncSchemeFields(form) {
   }
 }
 
-function syncDivisionOptions(form) {
-  const mainSelect = form.querySelector('[name="ddcClass"]');
-  const divisionSelect = form.querySelector('[name="ddcDivision"]');
-  if (!mainSelect || !divisionSelect) return;
-  const divisions = (state.ddc?.divisions || []).filter((item) => item.main === mainSelect.value);
-  const previous = divisionSelect.value;
-  const preferred = divisions.some((item) => item.code === previous)
-    ? previous
-    : divisions[0]?.code || `${mainSelect.value[0] || '0'}00`;
-  divisionSelect.innerHTML = divisions
-    .map(
-      (item) =>
-        `<option value="${item.code}" ${item.code === preferred ? 'selected' : ''}>${item.code} · ${esc(item.name)}</option>`,
-    )
-    .join('');
-  divisionSelect.value = preferred;
-}
-
 function readClassification(form) {
   const scheme = selectedScheme(form);
   if (scheme === 'special') {
     return {
       scheme,
       ddcClass: null,
-      ddcDivision: null,
       specialCode: form.querySelector('[name="specialCode"]')?.value || '',
     };
   }
-  const main = form.querySelector('[name="ddcClass"]')?.value || '000';
-  const division = form.querySelector('[name="ddcDivision"]')?.value || `${main[0] || '0'}00`;
   return {
     scheme,
-    ddcClass: `${division[0] || main[0] || '0'}00`,
-    ddcDivision: division,
+    ddcClass: form.querySelector('[name="ddcClass"]')?.value || '000',
     specialCode: null,
   };
 }
@@ -742,7 +747,7 @@ function updateBookPreview(form) {
   const title = String(form.querySelector('[name="title"]')?.value || '').trim();
   const coverInput = form.querySelector('input[name="cover"]:checked');
   const classification = readClassification(form);
-  const code = classification.scheme === 'special' ? classification.specialCode : classification.ddcDivision;
+  const code = classification.scheme === 'special' ? classification.specialCode : classification.ddcClass;
   const label = classificationLabel(classification) || code || 'หมวดหมู่';
   const previewBook = {
     title: title || 'ชื่อหนังสือของคุณ',
@@ -942,6 +947,9 @@ function bindEvents() {
       case 'demo-login':
         await handleDemoLogin(element);
         break;
+      case 'guest-login':
+        window.location.hash = '#/login';
+        break;
       case 'logout':
         await handleLogout(element);
         break;
@@ -985,7 +993,6 @@ function bindEvents() {
 
       case 'catalog-class-all': {
         state.catalog.ddc = '';
-        state.catalog.division = '';
         state.catalog.special = '';
         paintActive();
         document.querySelector('[data-action="catalog-class-all"]')?.focus({ preventScroll: true });
@@ -994,7 +1001,6 @@ function bindEvents() {
       case 'catalog-ddc': {
         const code = element.dataset.code || '';
         state.catalog.ddc = state.catalog.ddc === code ? '' : code;
-        state.catalog.division = '';
         state.catalog.special = '';
         paintActive();
         focusMatching('[data-action="catalog-ddc"]', 'code', code);
@@ -1004,15 +1010,8 @@ function bindEvents() {
         const code = element.dataset.code || '';
         state.catalog.special = state.catalog.special === code ? '' : code;
         state.catalog.ddc = '';
-        state.catalog.division = '';
         paintActive();
         focusMatching('[data-action="catalog-special"]', 'code', code);
-        break;
-      }
-      case 'catalog-division': {
-        state.catalog.division = element.dataset.code || '';
-        paintActive();
-        focusMatching('[data-action="catalog-division"]', 'code', state.catalog.division || '');
         break;
       }
       case 'ddc-browse': {
@@ -1020,8 +1019,7 @@ function bindEvents() {
         const code = element.dataset.code || '';
         state.catalog = {
           q: '',
-          ddc: kind === 'ddc' ? code : kind === 'division' ? `${code[0]}00` : '',
-          division: kind === 'division' ? code : '',
+          ddc: kind === 'ddc' ? code : '',
           special: kind === 'special' ? code : '',
           available: false,
           sort: 'ddc',
@@ -1038,7 +1036,7 @@ function bindEvents() {
           ?.focus({ preventScroll: true });
         break;
       case 'catalog-reset':
-        state.catalog = { q: '', ddc: '', division: '', special: '', available: false, sort: 'ddc' };
+        state.catalog = { q: '', ddc: '', special: '', available: false, sort: 'ddc' };
         paintActive();
         requestAnimationFrame(() => {
           document.getElementById('catalog-search')?.focus({ preventScroll: true });
@@ -1114,7 +1112,6 @@ function bindEvents() {
     const bookForm = target.closest('[data-form="book"]');
     if (bookForm) {
       if (target.name === 'scheme') syncSchemeFields(bookForm);
-      else if (target.id === 'book-ddc-class') syncDivisionOptions(bookForm);
       updateBookPreview(bookForm);
     }
   });
@@ -1133,7 +1130,6 @@ function bindEvents() {
     const bookForm = target.closest('[data-form="book"]');
     if (bookForm) {
       if (target.name === 'scheme') syncSchemeFields(bookForm);
-      else if (target.id === 'book-ddc-class') syncDivisionOptions(bookForm);
       updateBookPreview(bookForm);
     }
   });
